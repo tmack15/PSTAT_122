@@ -1,0 +1,262 @@
+---
+title: "122_Lab6"
+author: "Taylor MacKenzie"
+date: "2025-05-08"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Data Collection
+```{r}
+treatment <- c("control", "look at stopwatch", "eyes closed")
+sample(treatment, 1)
+```
+
+# Part 1: Written Report
+```{r}
+timer1 <- c(24.07,46.43,36.19,41.34,51.46)
+timer2 <- c(32.76,62.08,56.44,37.13,34.16)
+treatment_timer1 <- c("look at stopwatch", "look at stopwatch","control", "eyes closed", "eyes closed")
+treatment_timer2 <- c("look at stopwatch", "control", "control", "control", "eyes closed")
+
+breath_df <-  data.frame(
+  Time = c(timer1, timer2),
+  Treatment = c(treatment_timer1, treatment_timer2),
+  Block = c(rep("timer1", 5),
+            rep("timer2", 5))
+)
+```
+The aim of this lab was to test whether or not different treatments such as looking at the stopwatch, closing your eyes, or neither has an effect on how long one can hold their breath for. The data was collected randomly with two people volunteering to be the stopwatch holder, or timer. Then each person would choose which timer to go to, and the timer would run the code in the "Data Collection" tab to choose a treatment. For each person that had gone, with the last few people being assigned a treatment if one of the three had not been selected yet (luckily for my lab this did not happen), that person would write down their time under the correct timer as well as the correct treatment type. The blocks in this case were the two timers with the randomization being performed within the treatment selection process. Some technical issues that came up involved: the timer not being able to stop it right as the person stopped being able to hold their breath, some people not going to a timer and having to be gone up to instead, and some people may have been breathing through their nose if they were not holding it already (just speculation, no accusation of course).
+
+# Sample Size Graph (copied and pasted from DailyCheck11 with no changes, as asked directly from the lab instructions)
+```{r}
+between.var <- seq(50, 200, by=10)
+n_var1 <- NA
+for(i in 1:length(between.var)){
+  n_var1[i] <- power.anova.test(groups=3, between.var=between.var[i],
+                                within.var=900,
+                                power=0.8,
+                                sig.level=0.05, n=NULL)$n
+}
+
+n_var2 <- NA
+for(i in 1:length(between.var)){
+  n_var2[i] <- power.anova.test(groups=3, between.var=between.var[i],
+                                within.var=225,
+                                power=0.8,
+                                sig.level=0.05, n=NULL)$n
+}
+
+n_var3 <- NA
+for(i in 1:length(between.var)){
+  n_var3[i] <- power.anova.test(groups=3, between.var=between.var[i],
+                                within.var=2025,
+                                power=0.8,
+                                sig.level=0.05, n=NULL)$n
+}
+```
+Need to put all of this into a dataframe with first column being all the sample size values, second being all the between.var values and third column being all the within.var values:
+```{r}
+library(ggplot2)
+sample_sizes <- data.frame(
+  n=c(n_var1, n_var2, n_var3),
+  between.var=rep(between.var, 3),
+  within.var=c(rep("900", length(n_var1)),
+               rep("225", length(n_var2)),
+               rep("2025", length(n_var3)))
+)
+sample_sizes$within.var <- factor(sample_sizes$within.var, levels=c("2025", "900", "225"))
+ggplot(data=sample_sizes, mapping=aes(x=between.var, y=n,
+                                      group=within.var, color=within.var))+
+  geom_point() + geom_line()
+
+```
+This graph plots the required sample size per group for achieving 80% power in a one-way ANOVA, given the different values of between-group variance and three fixed values of within-group variance (225,900,2025). As the between-group variance increases, fewer participants are needed to detect a significant difference. As within-group variance increases, more participants are needed.
+
+In this experiment, we had 5 participants per group across 3 treatments ("look at stopwatch", "control", "eyes closed"). This gives a total of 10 observations across two blocks (timer1 and timer2).
+
+According to the graph, when within-group variance is low, in this case the low value is 225, and between-group variance is reasonably large, in this case >100, a sample size of around 25 per group is typically required. When the within-group variance is high, 2025 in this case, the required sample size per group increases significantly with it exceeding well over 50, doubling our required sample size. 
+
+So since the experiment performed in lab 6 only includes 5 observations per group, this is well below the required sample size for most combinations of between and within-group variance shown in the graph. Therefore, it likely does not have a sufficient power to adequately detect a significant impact unless the effect size is very large and the within-group variance is very low. We obtained the estimation of variance of $900s^2$ from a previous study (Parkes, 2006).
+
+# Photo of Whiteboard Data
+```{r}
+knitr::include_graphics("/Users/taylormackenzie/Desktop/PSTAT 122/Lab6Photo.pdf")
+```
+# Graphical Representation
+```{r}
+library(ggplot2)
+set.seed(05142025)
+ggplot(breath_df, aes(x=Treatment, y=Time, color=Block)) +
+  geom_jitter(position=position_jitter(width=0.2), size=3) +
+  labs(
+    title = "Breathing Time by Treatment, Colored by Block",
+    x = "Treatment",
+    y = "Breathing Time (seconds)"
+  ) +
+  theme_minimal()
+```
+This plot shows the distribution of breathing time measurements across the three treatment groups: "look at stopwatch", "control", "eyes closed". Each data point is colored according to the block it came from, either timer1 or timer2. The sample size is small, but we can observe some variation in the breathing times within each treatment. The "eyes closed" group appears to have a relatively medium to high breathing time average in both blocks while "control" and "look at stopwatch" have a little more variety to them. However, since we have a small sample size, these patterns may not be too significant.
+
+# Hypothesis Test
+
+Our null Hypothesis for this lab/experiment, or $H_{0}$, is that the treatment has no effect on the duration one can hold their breath. In other words, whether you're looking at the stopwatch, closing your eyes, or doing neither of them, it has no impact on the breathing time. Our alternative hypothesis, or $H_{A}$ for this lab is that those treatments do have an impact on the duration one can hold their breath.
+```{r}
+library(knitr)
+breath_df$Treatment <- as.factor(breath_df$Treatment)
+breath_df$Block <- as.factor(breath_df$Block)
+
+model1 <- aov(Time ~ Treatment + Block, data=breath_df)
+breath_anova <- summary(model1)[[1]]
+anova_df <- as.data.frame(breath_anova)
+anova_df$`F value`[is.na(anova_df$`F value`)] <- "" #replaces NA with empty string to make it cleaner
+anova_df$`Pr(>F)`[is.na(anova_df$`Pr(>F)`)] <- ""
+kable(anova_df, caption = "ANOVA Table for Breath Holding RCBD")
+
+```
+So, with a p-value of 0.4176, we fail to reject the null hypothesis, $H_{0}$, and say that there is not statistically significant evidence that the treatment (e.g. "looking at stopwatch", "eyes closed", or "control") has any impact on how long, in seconds, one can hold their breath.
+
+# Pairwise Comparisons Test (TukeyHSD)
+```{r}
+#TukeyHSD(model1, "Treatment")
+hsd_output <- TukeyHSD(model1)
+
+kable(hsd_output$Treatment)
+```
+The TukeyHSD results show that there are no statistically significant differences in mean "Time" between any pair of Treatment groups, as all p-values are greater than 0.05. This suggests that none of the treatments had a significantly different effect on how long one could hold their breath or "Time".
+
+# Appropriate Model Checking
+```{r, fig.show="hold", out.width="50%"}
+hist(model1$residuals, xlab="residuals", main="Breath_df Residuals")
+qqnorm(model1$residuals)
+qqline(model1$residuals)
+#different because variables are treated as factors
+```
+
+## Shapiro Test
+```{r}
+shapiro_out <- shapiro.test(model1$residuals)
+
+library(knitr)
+kable(
+  data.frame(
+    Statistic = round(shapiro_out$statistic, 4),
+    P_Value = round(shapiro_out$p.value, 4),
+    Method = shapiro_out$method
+  ),
+  caption = "Shapiro-Wilk Normality Test Results"
+)
+```
+At $\alpha=0.05$, we fail to reject the $H_{0}$ that our data follows a normal distribution. With a p-value of 0.08359, there is not statistically significant evidence to say that our data does NOT follow a normal distribution. 
+```{r}
+x <- 1:length(model1$residuals)
+plot(model1$residuals ~ x)
+```
+No visible structure, so this suggests that the residuals are independent over time therefore the independence assumption is satisfied.
+```{r}
+plot(model1$residuals ~ model1$fitted.values)
+```
+Very wide spread across all fitted values, no clear increase or decrease, so equal variance assumption is also satisfied, with the spread appearing in a wide range with many gaps in between.
+
+# Discussion 
+In this lab, we analyzed whether or not looking at the stopwatch, closing your eyes, or neither had any impact on how long one could hold their breath for. As a result, we found that looking at the stopwatch, closing your eyes, or neither had no significant impact on how long one could hold their breath to be considered statistically significant. Most of the drawbacks that we had in this experiment come from either the timers being a little inaccurate, the participants breathing in through their nose rather than fully holding their breath, and the randomization process. Specifically for the last point, we had to abandon the full randomization part of the lab as there was a group that had not been recorded due to the randomization code at the beginning of this lab. If the sample size was less than what was recommended by our sample size calculations, the study would then be underpowered which may lead to us not detecting a real effect even if one really exists. Thus, the results should be interpreted with caution as it may be due to insufficient data. 
+
+# References
+Parkes MJ. Breath-holding and its breakpoint. Experimental physiology. 2006 Jan;91(1):1-5.
+
+# Part 2: The $2^2$ Factorial Design
+```{r}
+growth <- c(
+  21, 23, 20, 22, 28, 26,  # Time = 12, Culture = 1
+  25, 24, 29, 26, 25, 27,  # Time = 12, Culture = 2
+  37, 38, 35, 39, 38, 36,  # Time = 18, Culture = 1
+  31, 29, 30, 34, 33, 35   # Time = 18, Culture = 2
+)
+
+Time <- factor(rep(c(12, 18), each = 12))
+Culture <- factor(rep(rep(c(1, 2), each = 6), 2))
+
+virus_df <- data.frame(
+  Growth = growth,
+  Time = Time,
+  Culture = Culture
+)
+```
+
+## 1)
+```{r, message=FALSE, warning=FALSE, fig.show="hold", out.width="50%"}
+
+library(ggplot2)
+virus_df$Time <- factor(virus_df$Time)
+virus_df$Culture <- factor(virus_df$Culture)
+
+library(ggplot2)
+theme_update(text = element_text(size = 16))
+
+ggplot(data = virus_df, aes(x = Time, y = Growth, fill = Culture)) +
+  geom_boxplot() +
+  ggtitle("Virus Growth by Time and Culture") +
+  xlab("Time (hours)") +
+  ylab("Virus Growth")
+
+library(dplyr)
+
+means_df <- virus_df %>%
+  group_by(Time, Culture) %>%
+  summarize(mean_growth = mean(Growth), .groups = "drop")
+
+ggplot(data = means_df, aes(x = Time, y = mean_growth,
+                            group = Culture, color = Culture)) +
+  geom_point(size = 3) +
+  geom_line(linewidth = 1.2) +
+  ggtitle("Interaction Plot of Mean Growth") +
+  ylab("Mean Virus Growth") +
+  xlab("Time (hours)")
+```
+# 2)
+```{r}
+model1 <- lm(Growth ~ Time + Culture + Time*Culture, data = virus_df)
+sum_model <- summary(model1)
+
+table <- sum_model$coefficients
+
+kable(table, caption = "Virus_df Linear Model")
+```
+
+Hypotheses for Time:
+
+- $H_{0}:$ Time has no effect on growth
+- $H_{A}:$ Time has an effect on growth
+
+Hypotheses for Culture:
+
+- $H_{0}:$ Culture Medium has no effect on growth
+- $H_{A}:$ Culture Medium has an effect on growth
+
+Hypotheses for Interaction:
+
+- $H_{0}:$ No interaction between Time and Culture
+- $H_{A}:$ Interaction between Time and Culture
+
+At $\alpha=0.05$, the p-value for Time, represented by Time18, is less than 0.05, so we reject $H_{0}$ and conclude that Time significantly affects virus growth. Furthermore, the p-value for Culture, represented by Culture2 is 0.05, so we fail to reject $H_{0}$ and conclude that Culture Medium does NOT significantly affect virus growth. The p-value for the interaction falls below 0.05, so we reject $H_{0}$ and conclude that there is a significant interaction between Time and Culture Medium.
+
+# 3)
+The estimate of the impact of the Culture Medium among
+observations that have undergone a 12 hour growth time is 2.67.
+
+# 4)
+The estimate of the interaction between Culture Medium and Time is -7.8333, so the difference in growth between cultures changes by -7.83 units from 12 to 18 hours. In other words, the benefit of Culture 2 decreases at 18 hours relative to 12 hours
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,162 @@
+---
+title: "122_Lab5"
+author: "Taylor MacKenzie"
+date: "2025-05-01"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Part 1: Results Write-Up
+The aim of this lab was to test whether or not the placement of a paper clip on a paper airplane has any effect on the flight distance compared to the location of the paper clip in each throw with one in the back, on on the nose and finally no paper clip at all.
+```{r}
+trials <- c("Kacie_nose", "Kacie_rear", "Kacie_none", "Natalie_nose", "Natalie_rear", "Natalie_none", "Julio_nose", "Julio_rear", "Julio_none", "Taylor_nose", "Taylor_rear", "Taylor_none")
+set.seed(123)
+ordered_trials <- sample(trials)
+print(ordered_trials)
+```
+As seen in the code above, we input our names alongside the type of throw for each in order to determine the throwing order. A random seed was chosen and the code was ran and the order that the names were displayed became the order in which each of us threw. For example, Kacie_none was first, so Kacie went first throwing the paper plane with no paper clip at all. This randomization was done for the purpose of not having any uniformity to disrupt our findings, with an experiment, you need the element of randomness in order to make an accurate and statistically significant analysis. 
+
+Distances were measured using a tape measure laid out on the ground. Each flight distance after throwing was recorded from the takeoff point to the location where the plane first hit the ground. If the plane veered sideways or backward, we only measured forward flight progress. Instead of using Excel to collect data, we entered the distances directly into R Markdown as vectors, which allowed for a cleaner collection and display of data as well as an ease of access for analysis. 
+
+```{r}
+library(knitr)
+Kacie <- c(143,152,207)
+Taylor <- c(190,82,192)
+Natalie <- c(132,77,180)
+Julio <- c(217,159,155)
+
+airplane_df <- data.frame(
+  score = c(Kacie, Taylor, Natalie, Julio),
+  treatment = rep(c("nose", "rear", "none"), 4),
+  block = c(rep("Kacie", 3),
+            rep("Taylor", 3),
+            rep("Natalie", 3),
+            rep("Julio", 3))
+  
+)
+kable(airplane_df)
+```
+Some technical issues we encountered included small deformations in the plane due to repeated use. After each throw, we did try to smooth out the creases as much as we could, however there is a chance that performance was effected in later trials. Furthermore, although each of us tried to use the same throwing location as our starting point, as well as the same force and angle of the throw, some variations in throwing technique may have influenced results. 
+
+## Plot
+```{r}
+library(ggplot2)
+theme_update(text=element_text(size=20))
+
+ggplot(data=airplane_df, aes(y=score, x=treatment, group=block, color=block))+
+  geom_point() +
+  geom_line() + 
+  ggtitle("Flight Distance with Different Paperclip Locations")
+```
+Looking at the graph, we can see that for the majority of the time, the rear placement of the paper clip resulted in a drop in distance. The only one that didn't receive a drop was Kacie, however this could also be due to the fact that Kacie was the first to perform a throw with the paper clip in the rear while the others were later on, so damage could've been done to the paper airplane that caused the drop in flight distance for everyone else. Other than that, we could point out sudden drops and increases for every single placement, however there really is no clear pattern to observe but it is also suffice to say that based on the graphical representation of the data, there is a difference between the placement of the paper clip. 
+
+The null hypothesis, $H_{0}$, for this experiment is that there is no effect or no difference in means of the flight distance with the placement of the paper clip. In other words, the placement of the paper clip has no effect on flight distance. The alternative hypothesis, $H_{A}$, is that there is an effect on flight distance with the placement of the paper clip on the airplane. 
+
+```{r}
+library(knitr)
+model1 <- aov(score ~ treatment + block, data=airplane_df)
+airplane_anova <- summary(model1)[[1]]
+anova_df <- as.data.frame(airplane_anova)
+anova_df$`F value`[is.na(anova_df$`F value`)] <- "" #replaces NA with empty string to make it cleaner
+anova_df$`Pr(>F)`[is.na(anova_df$`Pr(>F)`)] <- ""
+kable(anova_df, caption = "ANOVA Table for Airplane RCBD")
+
+```
+So, after using ANOVA for our hypothesis test, we obtain a p-value of 0.096 which is greater than 0.05, therefore we fail to reject the null hypothesis, $H_{0}$, and conclude that there is not statistically significant evidence to say that the placement of the paper clip on the paper airplane has any effect on the flight distance.
+
+## Discussion 
+In this data analysis, it was found that there was not statistically significant evidence to say that the placement of the paper clip had an effect on the flight distance, and therefore the differences in distance that we see could be due to anything from the way we threw the paper airplane to how we measured it. Some assumptions that are required for this statistical test that we performed are that everyone must throw the same paper airplane, the paper clip is placed in the same position every time, and the order must be random. These assumptions are reasonable as they are needed to perform an accurate experiment and obtain adequate values for analysis. Some drawbacks that may pertain to sample size in this experiment are the fact that it may have been more accurate and more beneficial to conduct the experiment with more than just 4 people in each group as it would've added more variability and possibly aided in the obtaining of a statistically significant p-value. This is representative of college students, and does not take into account all people, for example an older demographic who may not be able to throw a paper airplane as proficiently. 
+
+I think something that may have helped in the structure of the experiment is to have someone who is keeping an eye on how each airplane was thrown, where they were standing and how the paper clip was placed. Although this was done by every participant to the best of their abilities, there were most likely minor mistakes in placement and positioning that could've led to different results. Furthermore, even though it may have taken a little longer and would've probably been a brutal data collection, it may have been more accurate if everyone in the section was one group and we each threw the same plane from the same position each time. This would give us a larger sample size to pull from.
+
+# Part 2: RCBD From Scratch
+## (a)
+```{r}
+library(readxl)
+library(dplyr)
+VascGraft <- read_excel("VascGraft.xlsx")
+
+output <- matrix(NA, nrow=3, ncol=5)
+
+group_means <- VascGraft %>%
+  group_by(PSI) %>%
+  summarize(mean=mean(yield))
+output[1,1] <- 3
+output[1,2] <- sum(6*(group_means$mean - mean(VascGraft$yield))^2)
+output[1,3] <- output[1,2] / output[1,1]
+block_means <- VascGraft %>%
+  group_by(block) %>%
+  summarize(mean = mean(yield))
+output[2,1] <- 5
+output[2,2] <- sum(4*(block_means$mean - mean(VascGraft$yield))^2)
+output[2,3] <- output[2,2] / output[2,1]
+group_var <- VascGraft %>%
+  group_by(PSI) %>%
+  summarize(n=n(), var=var(yield))
+SSEA <- sum((group_var$n-1)*group_var$var)
+```
+```{r}
+output[3,1] <- 15
+output[3,2] <- SSEA - output[2,2] # SSE_block = SSE_all - SS_treat
+output[3,3] <- output[3,2] / output[3,1]
+output[1,4] <- output[1,3] / output[3,3]
+output[1,5] <- pf(output[1,4], df1=3, df2=15, lower.tail=FALSE)
+output[2,4] <- NA
+output[2,5] <- NA
+output[3,4] <- NA
+output[3,5] <- NA
+colnames(output) <- c("Df", "Sum Sq", "Mean Sq", "F", "p-value")
+rownames(output) <- c("treatment", "block", "residual")
+kable(output)
+```
+## (b)
+```{r}
+library(dplyr)
+library(knitr)
+output <- matrix(NA, nrow=3, ncol=5)
+
+grand_mean <- mean(airplane_df$score)
+
+group_means <- airplane_df %>%
+  group_by(treatment) %>%
+  summarize(mean=mean(score))
+output[1,1] <- 2
+output[1,2] <- sum(4*(group_means$mean - grand_mean)^2)
+output[1,3] <- output[1,2] / output[1,1]
+
+block_means <- airplane_df %>%
+  group_by(block) %>%
+  summarize(mean = mean(score))
+output[2,1] <- 3
+output[2,2] <- sum(3*(block_means$mean - grand_mean)^2)
+output[2,3] <- output[2,2] / output[2,1]
+
+SSTotal <- sum((airplane_df$score - grand_mean)^2)
+SSTreat <- output[1,2]
+SSBlock <- output[2,2]
+
+
+output[3,1] <- 6
+output[3,2] <- SSTotal - SSTreat - SSBlock #Correct residual (error) sum of squares
+output[3,3] <- output[3,2] / output[3,1]
+output[1,4] <- output[1,3] / output[3,3]
+output[1,5] <- pf(output[1,4], df1=2, df2=6, lower.tail=FALSE)
+output[2,4] <- NA
+output[2,5] <- NA
+output[3,4] <- NA
+output[3,5] <- NA
+colnames(output) <- c("Df", "Sum Sq", "Mean Sq", "F", "p-value")
+rownames(output) <- c("treatment", "block", "residual")
+kable(output)
+```
+
+
+
+
+
+
+
+

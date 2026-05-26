@@ -1,0 +1,260 @@
+---
+title: "122_Lab4"
+author: "Taylor MacKenzie"
+date: "2025-04-24"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Exercise 3.9
+```{r}
+tech1 <- c(3219,3000,2865,2890)
+tech2 <- c(3200,3300,2975,3150)
+tech3 <- c(2800,2900,2985,3050)
+tech4 <- c(2600,2700,2600,2765)
+
+mix_df <- data.frame(
+TensileStrength = c(tech1, tech2, tech3, tech4),
+Technique = c(rep("tech1", length(tech1)),
+rep("tech2", length(tech2)),
+rep("tech3", length(tech3)),
+rep("tech4", length(tech4)))
+)
+```
+## a.)
+```{r}
+mix_anova <- aov(TensileStrength ~ Technique, data=mix_df)
+summary(mix_anova)
+```
+For this data, the null hypothesis is that there is no difference in means, in other words: $H_{0}: \mu_{1}=\mu_{2}=\mu_{3}...$ and the alternative hypothesis is that there is at least one mean that is not equal to the others: $H_{0}: \mu_{1}=\mu_{2}\neq\mu_{3}$ (for visual purposes).
+
+So, after using the aov function with ANOVA, we find a p-value of 0.00109 which is below 0.05, therefore we would reject the null hypothesis and say that there is statistically significant evidence to say that mixing techniques do indeed affect the tensile strength of the cement. 
+
+## b.) 
+```{r, fig.show="hold", out.width="50%"}
+library(ggplot2)
+theme_update(text = element_text(size = 20))
+ggplot() +
+geom_boxplot(aes(x="tech1", y=tech1)) +
+geom_boxplot(aes(x="tech2", y=tech2)) +
+geom_boxplot(aes(x="tech3", y=tech3)) +
+geom_boxplot(aes(x="tech4", y=tech4)) +
+scale_x_discrete(limits=c("tech1", "tech2", "tech3", "tech4")) +
+ggtitle("Tensile Strength by Technique") +
+ylab("Tensile Strength (lb/in^2)") +
+xlab("Mixing Technique")
+
+ggplot() +
+geom_point(aes(x="tech1", y=tech1)) +
+geom_point(aes(x="tech2", y=tech2)) +
+geom_point(aes(x="tech3", y=tech3)) +
+geom_point(aes(x="tech4", y=tech4)) +
+scale_x_discrete(limits=c("tech1", "tech2", "tech3", "tech4")) +
+ggtitle("Tensile Strength by Technique") +
+ylab("Tensile Strength (lb/in^2)") +
+xlab("Mixing Technique")
+```
+Technique 4 clearly has the lowest tensile strength out of all of the mixing techniques while the others are relatively similar for the most part. Technique 2 does hold the strongest value but a less even grouping than technique 3, with technique 1 seemingly having the widest grouping.
+
+## c.)
+```{r}
+library(dplyr)
+summary <- mix_df %>%
+  group_by(Technique) %>%
+  summarize(means=mean(TensileStrength))
+
+print(summary)
+
+summary(aov(TensileStrength ~ Technique, data=mix_df))
+
+q <- abs(summary$means[1] - summary$means[2])/sqrt(summary(aov(TensileStrength ~ Technique, data=mix_df))[[1]][2,3]/16)
+print(q)
+
+ptukey(q, nmeans=4, df=12, lower.tail=FALSE)
+
+model <- aov(TensileStrength ~ Technique, data=mix_df)
+TukeyHSD(model)
+```
+At $\alpha=0.05$, we conclude that there are statistically significant differences for:
+
+- technique 4 vs. technique 1
+
+- technique 4 vs. technique 2
+
+- technique 4 vs. technique 3
+
+But there is NOT a statistically significant difference between:
+
+- technique 2 vs. technique 1
+
+- technique 3 vs. technique 1
+
+- technique 3 vs. technique 2
+
+So, in terms of the mixing technique, there is a significant difference between using technique 4 and all the other mixing techniques while there is not a significant difference among the other three. 
+
+## c.) 
+```{r, fig.show="hold", out.width="50%"}
+tech1_resid <- tech1 - mean(tech1)
+tech2_resid <- tech2 - mean(tech2)
+tech3_resid <- tech3 - mean(tech3)
+tech4_resid <- tech4 - mean(tech4)
+
+mixing_resid <- c(tech1_resid, tech2_resid, tech3_resid, tech4_resid)
+
+hist(mixing_resid)
+
+qqnorm(mixing_resid)
+qqline(mixing_resid)
+```
+
+## Shapiro-Wilk Test
+```{r}
+shapiro.test(mixing_resid)
+```
+With a p-value of 0.9781, we would fail to reject $H_{0}$ and conclude there is NOT statistically significant evidence that the residuals do NOT follow a normal distribution. However, when looking at the qqplot specifically, we can see that the points follow the line rather closely contrasting with the histogram that could be argued to have a somewhat flat bell-curve, but that may be a stretch.
+
+## e.) 
+```{r, fig.show="hold", out.width="50%"}
+x <- 1:length(mix_anova$residuals)
+plot(mix_anova$residuals ~ x)
+
+plot(mix_anova$residuals~mix_anova$fitted.values)
+```
+The residuals seem to be randomly scattered around 0 across the range of fitted values, there's no clear pattern to pinpoint and the grouping looks constant.
+
+# 2.) Exercise 3.18
+## a.)
+```{r}
+T100 <- c(21.8,21.9,21.7,21.6,21.7)
+T125 <- c(21.7,21.4,21.5,21.4)
+T150 <- c(21.9,21.8,21.8,21.6,21.5)
+T175 <- c(21.9,21.7,21.8,21.4)
+
+temp_df <- data.frame(
+Density = c(T100, T125, T150, T175),
+Temperature = c(rep("T100", length(T100)),
+rep("T125", length(T125)),
+rep("T150", length(T150)),
+rep("T175", length(T175)))
+)
+
+temp_anova <- aov(Density ~ Temperature, data=temp_df)
+summary(temp_anova)
+```
+For this data, the null hypothesis is that there is no difference in means, in other words: $H_{0}: \mu_{1}=\mu_{2}=\mu_{3}...$ and the alternative hypothesis is that there is at least one mean that is not equal to the others: $H_{0}: \mu_{1}=\mu_{2}\neq\mu_{3}$ (for visual purposes).
+
+So, after using the aov function with ANOVA, we find a p-value of 0.157 which is NOT below 0.05, therefore we would fail to reject the null hypothesis and say that there is NOT statistically significant evidence to say that firing temperatures affect the density of a certain type of brick. 
+
+## b.) 
+```{r}
+summary <- temp_df %>%
+  group_by(Temperature) %>%
+  summarize(means=mean(Density))
+
+print(summary)
+
+summary(aov(Density ~ Temperature, data=temp_df))
+
+q <- abs(summary$means[1] - summary$means[2])/sqrt(summary(aov(Density ~ Temperature, data=temp_df))[[1]][2,3]/18)
+print(q)
+
+ptukey(q, nmeans=4, df=14, lower.tail=FALSE)
+
+model2 <- aov(Density ~ Temperature, data=temp_df)
+TukeyHSD(model2)
+```
+At $\alpha=0.05$, we conclude that there are NOT statistically significant differences for all temperatures as none of the p-values observed in the Tukey test give any indication of the opposite. So, in terms of temperature, there is no significant difference between any of the chosen temperatures for this data.
+
+## c.) 
+```{r, fig.show="hold", out.width="50%"}
+T100_resid <- T100 - mean(T100)
+T125_resid <- T125 - mean(T125)
+T150_resid <- T150 - mean(T150)
+T175_resid <- T175 - mean(T175)
+
+temp_resid <- c(T100_resid, T125_resid, T150_resid, T175_resid)
+
+hist(temp_resid)
+
+qqnorm(temp_resid)
+qqline(temp_resid)
+```
+
+## Shapiro-Wilk Test
+```{r}
+shapiro.test(temp_resid)
+```
+With a p-value of 0.5873, we would fail to reject $H_{0}$ and conclude there is NOT statistically significant evidence that the residuals do NOT follow a normal distribution. The histogram does not follow a bell curve at all, with the qqplot having all the values relatively follow the line, this is similar to the previous problem as they both contradict one another like we saw previously. 
+```{r, fig.show="hold", out.width="50%"}
+x <- 1:length(temp_anova$residuals)
+plot(temp_anova$residuals ~ x)
+
+plot(temp_anova$residuals~temp_anova$fitted.values)
+```
+
+## d.)
+
+```{r, fig.show="hold", out.width="50%"}
+library(ggplot2)
+theme_update(text = element_text(size = 20))
+ggplot() +
+geom_boxplot(aes(x="T100", y=T100)) +
+geom_boxplot(aes(x="T125", y=T125)) +
+geom_boxplot(aes(x="T150", y=T150)) +
+geom_boxplot(aes(x="T175", y=T175)) +
+scale_x_discrete(limits=c("T100", "T125", "T150", "T175")) +
+ggtitle("Density by Temperature of Exposure") +
+ylab("Density") +
+xlab("Temperature")
+
+ggplot() +
+geom_point(aes(x="T100", y=T100)) +
+geom_point(aes(x="T125", y=T125)) +
+geom_point(aes(x="T150", y=T150)) +
+geom_point(aes(x="T175", y=T175)) +
+scale_x_discrete(limits=c("T100", "T125", "T150", "T175")) +
+ggtitle("Density by Temperature of Exposure") +
+ylab("Density") +
+xlab("Temperature")
+```
+T175 and T150 seem to have relatively similar grouping with the lowest density value belonging to T175. T100 has an equal grouping between each value, and T125 has the lowest value grouping entirely. 
+
+# 3.) Exercise 3.18 pt. 2
+## a.) 
+With this data, since the Shapiro-Wilk test showed normality and the residuals vs. fitted plot didn’t have any major issues, we should expect the permutation p-value to be close to the ANOVA p-value.
+## b.) Permutation Test
+```{r}
+sample(temp_df$Density)
+set.seed(10242024)
+temp_perm <- temp_df
+temp_perm$Density <- sample(temp_perm$Density)
+
+# create a vector to store the F values
+perm_f <- NA
+#set number of reps
+reps <- 10000
+#do it lots of times
+for(i in 1:reps){
+  temp_perm <- temp_df
+  temp_perm$Density <- sample(temp_perm$Density)
+  perm_f[i] <- summary(aov(Density ~ Temperature, data=temp_perm))[[1]][1,4]
+}
+hist(perm_f, xlim= c(0,15), ylim= c(0, 6000))
+```
+```{r}
+summary(aov(Density ~ Temperature, data=temp_df))[[1]][1,4]
+```
+```{r}
+F <- summary(aov(Density ~ Temperature, data=temp_df))[[1]][1,4]
+sum(perm_f >= F)/reps
+```
+With the permutation test, we obtain a p-value of 0.1656 which would mean that we would fail to reject $H_{0}$, which is the conclusion we reached with our ANOVA test as well when we got a p-value of 0.157. These two p-values are very close to each other which goes along with what we stated previously that the permutation test's p-value would be close to the ANOVA p-value. 
+
+
+
+
+
