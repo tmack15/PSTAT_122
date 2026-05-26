@@ -1,0 +1,263 @@
+---
+title: "122_Lab9"
+author: "Taylor MacKenzie"
+date: "2025-05-29"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Part 1: Permutation Test for RCBD
+
+## 1)
+```{r}
+person1 <- c(9.00,7.50,7.00,8.25)
+person2 <- c(8.25,8.50,9.50,8.50)
+person3 <- c(6.5,7.0,8.5,9.0)
+person4 <- c(8,8,8,8)
+
+wines_df <- data.frame(
+score = c(person1, person2, person3, person4),
+treatment = rep(c("Control", "Decanter",
+"Aerator", "Blender"), 4),
+block = c(rep("Person1",4),
+rep("Person2",4),
+rep("Person3",4),
+rep("Person4",4))
+)
+```
+
+```{r}
+# Get the names of each block
+blocks <- unique(wines_df$block)
+# store df in new df to be permuted
+wines_perm <- wines_df
+# Loop through the names
+# Create a vector to store the F values
+perm_f <- NA
+# set the number of replications
+reps <- 10000
+# do it lots of times in a loop
+for(i in 1:reps){
+  for(curr_block in blocks){
+    ind <- which(wines_perm$block == curr_block)
+    
+    wines_perm$score[ind] <- sample(wines_perm$score[ind])
+  }
+  perm_f[i] <- summary(aov(score ~ treatment+block, data=wines_perm))[[1]][1,4]
+}
+
+F <- summary(aov(score~treatment+block, data=wines_df))[[1]][1,4]
+
+s1 <- sum(perm_f>=F)/reps
+
+```
+```{r}
+library(knitr)
+aov_model <- aov(score~treatment+block, data=wines_df)
+aov_summary <- summary(aov_model)
+kable(aov_summary[[1]], caption = "ANOVA Table for wines_df")
+```
+Comparing the permutation test p-value to the p-value from running aov on the actual dataset, we get about a 0.0315 difference between the p-values. The p-value from the permutation test is 0.6975 and the p-value we get from the aov on the dataset is 0.666. This may be due to the fact that aov is more optimistic when it comes to p-value and will often return a smaller p-value than what it actually may be. Either way though, with these two p-values, we fail to reject $H_{0}$ and conclude that there is not statistically significant evidence to say that the treatment has any effect on the response variable of wine taste at $\alpha=0.05$.
+
+## 2) 
+```{r}
+library(readxl)
+vasc <- read_excel("VascGraft.xlsx")
+
+
+# Get the names of each block
+blocks <- unique(vasc$block)
+# store df in new df to be permuted
+vasc_perm <- vasc
+# Loop through the names
+# Create a vector to store the F values
+perm_f <- NA
+# set the number of replications
+reps <- 10000
+# do it lots of times in a loop
+for(i in 1:reps){
+  for(curr_block in blocks){
+    ind <- which(vasc_perm$block == curr_block)
+    
+    vasc_perm$yield[ind] <- sample(vasc_perm$yield[ind])
+  }
+  perm_f[i] <- summary(aov(yield ~ PSI+block, data=vasc_perm))[[1]][1,4]
+}
+
+F <- summary(aov(yield~PSI+block, data=vasc))[[1]][1,4]
+
+s <- sum(perm_f>=F)/reps
+
+```
+```{r}
+library(knitr)
+aov_model <- aov(yield~PSI+block, data=vasc)
+aov_summary <- summary(aov_model)
+kable(aov_summary[[1]], caption = "ANOVA Table for Vasc")
+```
+The p-value from the permutation test on the VascGraft dataset ended up being 2e-04 or 0.0002, and the p-value from the regular aov output is 0.00189. In this case we have a more optimistic value coming from the permutation test. Either way however, with p-values both being <$\alpha=0.05$, we reject $H_{0}$ and conclude that there is statistically significant evidence to say that PSI has an effect on yield.
+
+# Part 2: Permutation Test for Factorial Designs
+```{r}
+growth <- c(
+  21, 23, 20, 22, 28, 26,  # Time = 12, Culture = 1
+  25, 24, 29, 26, 25, 27,  # Time = 12, Culture = 2
+  37, 38, 35, 39, 38, 36,  # Time = 18, Culture = 1
+  31, 29, 30, 34, 33, 35   # Time = 18, Culture = 2
+)
+
+Time <- factor(rep(c(12, 18), each = 12))
+Culture <- factor(rep(rep(c(1, 2), each = 6), 2))
+
+virus_df <- data.frame(
+  Growth = growth,
+  Time = Time,
+  Culture = Culture
+)
+
+virus_df$Time <- factor(virus_df$Time)
+virus_df$Culture <- factor(virus_df$Culture)
+```
+
+## 1)
+```{r}
+library(knitr)
+model1 <- lm(Growth ~ Time + Culture + Time*Culture, data = virus_df)
+sum_model <- summary(model1)
+
+table <- sum_model$coefficients
+
+kable(table, caption = "Virus_df Linear Model")
+```
+Our Bonferroni-corrected p-value with 3 comparisons is 0.05/3 = 0.0167. So testing the individual effects of each term, we get that Time18 and the interaction Time18:Culture2 both are statistically significant with p-values of <0.0167 and 0.0003 respectively, therefore we reject $H_{0}$ and conclude that there is statistically significant evidence to say that Time18 and the interaction Time18:Culture2 have a significant effect on growth at $\alpha=0.0167$.
+
+## 2) Model Checking
+
+### Normality (Histogram, QQ-Plot)
+```{r, fig.show="hold", out.width="50%"}
+model1 <- lm(Growth ~ Time + Culture + Time*Culture, data = virus_df)
+hist(model1$residuals, xlab="residuals", main="Growth Residuals")
+
+qqnorm(model1$residuals)
+qqline(model1$residuals)
+```
+
+### Shapiro-Wilk Test
+```{r}
+shap <- shapiro.test(model1$residuals)
+```
+There is no huge concern about departure from normality, with a Shapiro-Wilk p-value of `r shap$p.value` and graphs that follow that statement and p-value. 
+
+## Structure to the Data
+```{r}
+x <- 1:length(model1$residuals)
+plot(model1$residuals ~ x, ylab="residuals", cex.lab=2,
+main="Residuals vs. order of data collection", cex.main=2)
+```
+
+There is no large concern about the structure to the data based on the graph of residuals vs. the order of data collection.
+
+## Equality of Variances across Fitted Values
+```{r}
+plot(model1$residuals ~ model1$fitted.values,
+xlab="fitted values", ylab="residuals", cex.lab=2,
+main="Residuals vs. fitted values", cex.main=2)
+```
+There is no large concern about inequality of variances across fitted values based on the graph of residuals vs. fitted values. Even though it looks odd with the points creating vertical lines on multiple values, this is normal when dealing with categorical factors. 
+
+## 3) Permutation Test
+```{r}
+perm_f <- NA
+
+reps <- 10000
+
+for(i in 1:reps){
+  perm_data <- virus_df
+  perm_data$Growth <- sample(perm_data$Growth)
+  
+  perm_model <- lm(Growth ~ Time + Culture + Time*Culture, data = perm_data)
+  perm_f[i] <- summary(perm_model)$fstatistic[1]
+}
+
+model1 <- lm(Growth ~ Time + Culture + Time*Culture, data = virus_df)
+F <- summary(model1)$fstatistic[1]
+p1 <- sum(perm_f >= F) / reps
+```
+The output for this code chunk above is `r p1`.
+
+After running the permutation test, we get a p-value <0.0001, therefore at $\alpha=0.05$, we reject $H_{0}$ and conclude that there is statistically significant evidence to say that the overall model is significant.
+
+Individual of Time18
+```{r}
+perm_t <- NA
+
+reps <- 10000
+
+for(i in 1:reps){
+  perm_data <- virus_df
+  perm_data$Growth <- sample(perm_data$Growth)
+  perm_model <- lm(Growth ~ Time + Culture + Time*Culture, data = perm_data)
+  
+  perm_t[i] <- summary(perm_model)$coefficients[2,3]
+  
+}
+
+p2 <- sum(abs(perm_t) >= abs(summary(model1)$coefficients[3,3])) / reps
+```
+
+Individual of Culture2
+```{r}
+perm_t <- NA
+
+reps <- 10000
+
+for(i in 1:reps){
+  perm_data <- virus_df
+  perm_data$Growth <- sample(perm_data$Growth)
+  perm_model <- lm(Growth ~ Time + Culture + Time*Culture, data = perm_data)
+  
+  perm_t[i] <- summary(perm_model)$coefficients[3,3]
+  
+}
+
+p3 <- sum(abs(perm_t) >= abs(summary(model1)$coefficients[3,3])) / reps
+```
+The permutation test for Time18 output `r p2` and the permutation test for Culture2 output `r p3`.
+
+After running permutation tests on the individual effects of both Time18 and Culture2, at the Bonferroni-corrected p-value of $\alpha=0.0167$, we fail to reject $H_{0}$ with a p-value of 0.0585 and 0.0567 for Time18 and Culture2 respectively. Thus we conclude that there is not statistically significant evidence to say that Time18 nor Culture2 and their individual effects have a significant effect on the growth.
+
+## 4) How do Results Compare?
+Our results from the permutation tests and the p-values output are given below:
+
+- Overall = <0.0001
+- Time18 = 0.0585
+- Culture2 = 0.0567
+
+The results we got from Lab 6 and Question 1 above are:
+
+- Time18 = <0.05, with 0.00000.... being output in the model
+- Culture2 = 0.054
+- Time18:Culture2 = 0.0003969
+
+Our results are relatively similar with a major difference being seen with the p-value for Time18 in the regular model output compared to the permutation test output. This leads to a major difference in conclusions as at regular $\alpha=0.05$ and even the adjusted $\alpha=0.0167$, we reject $H_{0}$ and conclude that the individual effect of Time18 is significant. However, when performing a permutation test on the individual effect of Time18, we get a p-value of 0.0585 which we fail to reject $H_{0}$ with. Both p-values received for Culture2 force us to fail to reject $H_{0}$ at both $\alpha$ levels. I would not have expected there to be any major differences in conclusions at first, however now that both tests are done, I am more inclined to believe the p-value for the permutation test as that is more trustworthy due to the rigorous testing that is done within the code. 
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,314 @@
+---
+title: "122_Lab8"
+author: "Taylor MacKenzie"
+date: "2025-05-27"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Part 1: Sample Size Calculations
+
+## 1) $2^3$ Factorial Sample Size
+```{r, message=FALSE, warning=FALSE}
+library(ggplot2)
+source("power_factorial_23.R")
+set.seed(654321)
+beta_mean <- c(5, rep(0.5, 7))
+beta_se1 <- rep(1, 8)
+se_multipliers <- c(0.5,1,2) 
+results <- data.frame()
+for(m in se_multipliers){
+  beta_se <- beta_se1 * m
+  for(rep in 2:10){
+    
+    power <- power_factorial_23(beta_mean, beta_se, replicates = rep, iter = 1000)
+    
+    results <- rbind(results, data.frame(replicates = rep, se_multiplier = as.factor(m), power=power))
+  }
+}
+
+ggplot(results, aes(x = replicates, y = power, color = se_multiplier)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  theme_minimal() +
+  labs(title = "Sample Size Calculations Mental Health Experiment", x = "replicates", y = "power", color = "beta_se") +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    legend.title = element_text(size = 10),
+    legend.text = element_text(size = 10)
+  )
+```
+This graph depicts a relationship between the number of replicates and statistical power for a $2^3$ factorial experiment, under different levels of uncertainty (standard error multipliers). From this graph, we can see an increase in power with an increase in the number of replicates. Furthermore, we can see that the lower the uncertainty (e.g. 0.5, 1, etc.), the higher the power. Finally, we can see just how many replicates are required in order to reach at least 80% power. For example, with low standard error or a multiplier of 0.5, you may reach 80% power with about 3 replicates, while with a multiplier of 1 or 2, you may reach 80% power with about 10 and >10 replicates respectively.
+
+# 2) Sample Size for Two Factors with 3 and 2 Levels
+```{r, message=FALSE, warning=FALSE}
+source("power_factorial_32.R")
+set.seed(109876)
+beta_mean <- c(285,NA,NA,3.333,-6.667,-13.33)
+beta_se2 <- c(4.194,NA,NA,5.932,8.389,8.389) # NA due to beta1 & beta2 being varied
+beta1 <- c(-10,-5,0)
+beta2 <- seq(0,30,by=3)
+results <- data.frame()
+for(b1 in beta1){
+  for(b2 in beta2){
+    beta <- beta_mean
+    beta[2] <- b1 #beta1 for glass2
+    beta[3] <- b2 #beta2 for phosphor2
+    
+    beta_se <- beta_se2
+    beta_se[2] <- 5.932 #from lm output
+    beta_se[3] <- 5.932
+    
+    power <- power_factorial_32(beta, beta_se, replicates=3, iter=1000)
+    results <- rbind(results, data.frame(beta1=as.factor(b1), beta2=b2, power=power))
+  }
+}
+
+
+ggplot(results, aes(x = beta2, y = power, color = beta1)) +
+  geom_line(size = 1) +
+  geom_point(size = 2) +
+  theme_minimal() +
+  labs(title = "Power vs. Effect Size, phosphor2 by Lvl of glass2", x = "beta2", y = "power", color = "beta1") +
+  theme(
+    plot.title = element_text(hjust = 0.5),
+    legend.title = element_text(size = 10),
+    legend.text = element_text(size = 10)
+  )
+```
+What we see here is that power increases with a larger value of $\beta_{2}$, which is expected as larger effect sizes are easier to detect. Furthermore, you have higher power for more negative values of $\beta_{1}$ as the lines for $\beta_{1}=-10$ show the highest power, with -5 being the second highest and 0 the lowest. A clear increasing trend can be seen in this graph. Thus, power increases with both stronger effect sizes and with combined effects from multiple predictors.
+
+# Part 2: Other Exercises
+
+## 1) Exercise 6.22 (Response Rate to Mailers)
+
+a)
+```{r, message=FALSE, warning=FALSE, fig.show="hold", out.width="50%"}
+set.seed(678910)
+values <- c(
+  50,54, # A = -, B = -, C = -
+  44,42, # A = +, B = -, C = -
+  46,48, # A = -, B = +, C = -
+  42,43, # A = +, B = +, C = -
+  49,46, # A = -, B = -, C = +
+  48,45, # A = +, B = -, C = +
+  47,48, # A = -, B = +, C = +
+  56,54  # A = +, B = +, C = +
+)
+
+mail_df <- data.frame(
+  A = factor(rep(c("3rd", "1st", "3rd", "1st", "3rd", "1st", "3rd", "1st"), each=2), levels = c("3rd", "1st")),
+  B = factor(rep(c("BW", "BW", "Color", "Color", "BW", "BW", "Color", "Color"), each=2), levels = c("BW", "Color")),
+  C = factor(rep(c("$19.95", "$19.95", "$19.95", "$19.95", "$24.95", "$24.95", "$24.95", "$24.95"), each=2), levels = c("$19.95", "$24.95")),
+  Replicate = rep(1:2, times=2),
+  Orders = values
+)
+
+theme_update(text = element_text(size = 20))
+ggplot(data=mail_df, mapping=aes(x=A, y=Orders, color=B)) +
+geom_jitter(width=0.08, height=0) +
+facet_grid(cols = vars(C),
+labeller=labeller(C = c("$19.95" = "$ = $19.95",
+"$24.95" = "$ = $24.95"))) +
+ggtitle("Mail Orders based on Three Factors") +
+scale_x_discrete(name="Class", labels=c("3rd", "1st")) +
+scale_color_discrete(name="Type", labels=c("BW", "Color"))
+
+ggplot(data=mail_df, mapping=aes(x=A, y=Orders)) +
+geom_jitter(width = 0.08, height = 0) +
+facet_grid(B ~ C,
+            labeller =labeller(B=c("BW"= "BW",
+                                   "Color"="Color",
+                                C=c("$19.95"="$ = $19.95",
+                                    "$24.95"="$ = $24.95")))) +
+scale_x_discrete(name="Class", labels =c("3rd", "1st")) +
+ggtitle("Mail Orders Based on Three Factors")
+```
+
+b)
+```{r, message=FALSE, warning=FALSE}
+library(knitr)
+model1 <- lm(Orders ~ A*B*C, data=mail_df)
+kable(summary(model1)$coefficients)
+```
+At $\alpha=0.05$ we have that the main effect of class, type, and price as well as the combination of class and price all have a p-value falling below 0.05. Due to this we reject $H_{0}$ and conclude that there is statistically significant evidence to say that class, type and price as well as the combination of class and price have some influence on the response rate to mailers. 
+
+c) Bonferroni
+
+At the appropriate Bonferroni-adjusted level for this experiment, which is 0.007, with a p-value of 0.0008, we reject $H_{0}$ and conclude that there is statistically significant evidence to say that class has an influence on the response rate to mailers, while all the other p-values fail to reject.
+
+d) Model Checking
+
+```{r, message=FALSE, warning=FALSE}
+hist(model1$residuals, xlab="residuals", main="Mail Order Residuals")
+```
+```{r, message=FALSE, warning=FALSE}
+qqnorm(model1$residuals)
+qqline(model1$residuals)
+```
+```{r, message=FALSE, warning=FALSE}
+s1 <- shapiro.test(model1$residuals)
+```
+The p-value for the Shapiro-Wilk Normality Test is `r s1$p.value`. (To remove raw output).
+
+At $\alpha=0.05$, we conclude that there is NOT statistically significant evidence that the residuals do NOT follow a normal distribution. This means that no assumptions are violated and the assumption of normality is satisfied. This is backed up with our graphs above the Shapiro-Wilk Test giving similar results.
+
+```{r, message=FALSE, warning=FALSE}
+x <- 1:length(model1$residuals)
+plot(model1$residuals ~ x, ylab="residuals", cex.lab=2,
+main="Residuals vs. order of data collection", cex.main=2)
+```
+With no apparent patterns in the graph, there are no concerns about the structure to the data that we are able to detect.
+```{r, message=FALSE, warning=FALSE}
+plot(model1$residuals ~ model1$fitted.values,
+xlab="fitted values", ylab="residuals", cex.lab=2,
+main="Residuals vs. fitted values", cex.main=2)
+```
+There is no large concern about inequality of variances across fitted values based on the graph of residuals vs. fitted values.
+
+## 2) Exercise 5.27 Lifespan of Batteries
+
+a.)
+```{r, message=FALSE, warning=FALSE, fig.show="hold", out.width="50%"}
+values <- c(8.6,7.9,5.4,8.2,8.4,5.7,
+            9.4,8.5,5.8,8.8,8.9,5.9) 
+
+batt_df <- data.frame(
+  Brand = factor(rep(c("A","B"), each = 6)),
+  Device = factor(rep(c("Radio", "Camera", "DVD Player"), each=1, times = 2)),
+  Lifespan = values
+)
+
+library(ggplot2)
+theme_update(text = element_text(size = 20))
+ggplot(data=batt_df, mapping=aes(x=Brand, y=Lifespan,
+fill=Device)) +
+geom_boxplot() +
+ggtitle("Battery Lifespan by Brand and Device") +
+  ylab("Lifespan") +
+  xlab("Brand")
+
+library(dplyr)
+tmp1 <- batt_df %>%
+group_by(Brand, Device) %>%
+summarize(mean=mean(Lifespan))
+# make line interaction plot
+ggplot(data=tmp1, aes(x=Brand, y=mean,
+group=Device, color=Device)) +
+geom_point(size=3) + geom_line(linewidth=1) +
+ggtitle("Interaction Plot of Mean Lifespan") +
+ylab("Mean Lifespan") +
+xlab("Brand") + 
+scale_color_discrete(name = "Device")
+```
+With the boxplot and the interaction plot, we see a clear increase moving from Brand A battery to Brand B battery with each level of device. This is rather clear to see on the interaction plot, as with the DVD Player device type, we see that it starts at around 2 with Brand A and shoots up to around 6 when moving to Brand B. This suggests an interaction and possibly an effect on lifespan of batteries that can be analyzed further. 
+
+b)
+
+```{r, message=FALSE, warning=FALSE}
+library(knitr)
+model2 <- lm(Lifespan ~ Brand*Device, data=batt_df)
+kable(summary(model2)$coefficients)
+```
+With p-values falling below $\alpha=0.05$, the only effect we see is within the device type of DVD Player with a p-value of 0.0001, so we reject $H_{0}$ and conclude that there is statistically significant evidence to say that the device type DVD player has an effect on the lifespan of the battery, at $\alpha=0.05$. All other p-values result in failing to reject $H_{0}$ at $\alpha=0.05$.
+
+The p-value for the overall model is 6.454e-05.
+
+## Testing the Interaction
+```{r, message=FALSE, warning=FALSE}
+library(knitr)
+no_int <- lm(Lifespan ~ Brand + Device, data=batt_df)
+kable(anova(no_int, model2))
+```
+The p-value for the overall interaction is 0.643 where model2 is the original model with interaction term and no_int is a model with Brand and Device as predictor variables, but WITHOUT the interaction term. This serves as the NULL model for the question of whether the interaction term is statistically significant.
+
+The F-Statistic is then: `r ((0.5967-0.515)/2) / (0.515/6)`. Which is the difference between `r sum(no_int$residuals^2)` and `r sum(model2$residuals^2)`, both divided by their degrees of freedom respectively. 
+
+If the full model is no better than the model without the interaction term, we would expdect their RSS values to be close together. (Lecture 15)
+
+So in this case, we are treating Device like we did phosphor as Device has 3 levels just like phosphor did.
+
+Testing the effect of Device and its interaction with Brand, together
+```{r, message=FALSE, warning=FALSE}
+library(knitr)
+brand_model <- lm(Lifespan ~ Brand, data=batt_df)
+kable(anova(brand_model, model2))
+```
+brand_model is a model with just Brand as a predictor, serving as the NULL model for the question of whether Brand or the interaction between Brand and Device have any impact.
+
+Testing the effect of Brand and its interaction with Device, together
+```{r, message=FALSE, warning=FALSE}
+library(knitr)
+device_model <- lm(Lifespan ~ Device, data=batt_df)
+kable(anova(device_model, model2))
+```
+### Summary:
+The overall model p-value was 6.454e-05. This can be compared to $\alpha=0.05$ and so we find statistically significant evidence that some combination of these factors impacts lifespan. 
+
+#### Individual Effects:
+
+- The p-value for the effect of Brand and its interaction with Device was 0.09302.
+- The p-value for the effect of Device and its interaction with Brand was 4.391e-05.
+- The p-value for the interaction itself was 0.643
+
+Each of these should be compared to the Bonferroni-adjusted level of `r 0.05/3`.
+
+## Individual Effects:
+
+- Brand + Interaction: 0.09302
+- Device + Interaction: 4.391e-05
+- Interaction itself: 0.643
+
+Conclusions: We find statistically significant evidence that the choice of Device and its interaction with Brand have an impact on the lifespan of the battery. We do NOT find statistically significant evidence of an interaction itself nor do we find that the choice of Brand and its interaction with Device have any impact on the lifespan of the battery.
+
+d) Model-Checking
+
+Histogram of Residuals
+```{r, message=FALSE, warning=FALSE}
+hist(model2$residuals, xlab="residuals", main="Battery Life Residuals")
+```
+
+QQ-Plot of Residuals
+```{r, message=FALSE, warning=FALSE}
+qqnorm(model2$residuals)
+qqline(model2$residuals)
+```
+
+Shapiro-Wilk Test
+```{r, message=FALSE, warning=FALSE}
+s2 <- shapiro.test(model2$residuals)
+```
+The p-value for the Shapiro-Wil Normality Test is `r s2$p.value`. (To remove raw output).
+
+Structure to the Data:
+```{r, message=FALSE, warning=FALSE}
+x <- 1:length(model2$residuals)
+plot(model2$residuals ~ x, ylab="residuals", cex.lab=2,
+main="Residuals vs. order of data collection", cex.main=2)
+```
+
+Equal Variances Across all Fitted Values:
+```{r, message=FALSE, warning=FALSE}
+plot(model2$residuals ~ model2$fitted.values,
+xlab="fitted values", ylab="residuals", cex.lab=2,
+main="Residuals vs. fitted values", cex.main=2)
+```
+There is no concern about departure from normality, with a Shapiro-Wilk p-value of 0.1865 and graphs that show no sign of violation, apart from the fact that the histogram does not represent a bell shaped curve, the QQ-Plot still shows a following of the line.
+
+There is no large concern about the structure to the data based on the graph of residuals vs. the order of data collection, indicating no systematic tendency to go up or down.
+
+There is no large concern about inequality of variances across fitted values based on the graph of residuals vs. fitted values. 
+
+
+
+
+
+
+
+
+
+
+

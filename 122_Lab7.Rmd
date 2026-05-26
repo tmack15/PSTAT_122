@@ -1,0 +1,205 @@
+---
+title: "122_Lab7"
+author: "Taylor MacKenzie"
+date: "2025-05-15"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r, results="hide"}
+treatment <- c("control", "jumping jacks", "arms up", "both")
+sample(treatment, 1)
+```
+
+# Part 1: Written Report
+
+```{r}
+neither <- c(42.56, 45.06, 53.92)
+arms_up <- c(46.40, 35.41)
+jump_jack <- c(49.20, 32.04)
+both <- c(24.55, 43.18)
+
+ex_df <- data.frame(
+Time = c(neither, arms_up, jump_jack, both),
+arms_up = c(rep("no", 3), rep("yes", 2),
+rep("no", 2), rep("yes", 2)),
+jump_jack = c(rep("no", 5), rep("yes", 4))
+)
+```
+
+
+The aim of this lab was to see whether or not certain actions have any effect on how long one can hold their breath. The actions involved were performing 10 jumping jacks or holding your arms up while taking in the breath or performing both. The control did neither of the two. We were somewhat randomized into the groups by running the above code, however, in our lab we ended up with 5 people in the arms up group first, so those in the arms up group had to run the code again, and were split into either jumping jacks and control or both, based on the TA's directions. Some technical issues that arose with this experiment, similar to the last lab, was the precision of the timer, which obviously is not going to be 100% accurate, so there may have been a few extra milliseconds added onto each time. Furthermore, the randomization process ended up being not so random as some of us had to be assigned to groups that were not the ones that we received from the code above. There was one issue where the participant started holding their breath, but the timer had not started their stopwatch yet, so the participant then had to reset after already holding their breath for a short time, which could've hindered the true results. 
+
+# Photo of Whiteboard Data
+```{r}
+knitr::include_graphics("/Users/taylormackenzie/Desktop/PSTAT 122/Lab7Photo.pdf")
+```
+
+# Graphical Representation
+```{r, message=FALSE, warning=FALSE, fig.show="hold", out.width="50%"}
+library(ggplot2)
+ggplot(data=ex_df, mapping=aes(x=arms_up, y=Time, fill=jump_jack)) +
+geom_boxplot() + ggtitle("Method Comparisons")
+
+library(dplyr)
+tmp <- ex_df %>%
+group_by(arms_up, jump_jack) %>%
+summarize(mean=mean(Time))
+# make line interaction plot
+ggplot(data=tmp, aes(y=mean, x=arms_up,
+group=jump_jack, color=jump_jack)) +
+geom_point() + geom_line() +
+ggtitle("Method Comparisons") +
+ylab("Mean Time")
+```
+With the graphical representations presented above, we can see that there is a clear decline in the mean amount of time one can hold their breath after performing either of the activities. Both of the lines are seemingly parallel, with jumping jacks having a larger effect on the mean amount of time one can hold their breath. This gives us the idea that the activities do have an effect on the mean amount of time one can hold their breath, however we cannot accurately state that yet, but we can say that there is an interaction based on the graphical representation. 
+
+# Summary Statistics
+```{r, message=FALSE, warning=FALSE}
+library(dplyr)
+library(knitr)
+
+summary_stats <- ex_df %>%
+  group_by(arms_up, jump_jack) %>%
+  summarise(
+    mean = round(mean(Time), 2),
+    sd = round(sd(Time), 2),
+    n = n(),
+    .groups = "drop"
+  )
+kable(summary_stats, caption = "Summary Statistics by Treatment Combination")
+```
+
+# Hypothesis Test
+- $H_{0}:$ (Null Hypothesis) Arms up/jumping jacks have no effect on breath-holding time.
+- $H_{A}:$ (Alternative Hypothesis) Arms up/jumping jacks have an effect on breath-holding time.
+
+## Two-Way ANOVA 
+```{r}
+ex_df$arms_up <- as.factor(ex_df$arms_up)
+ex_df$jump_jack <- as.factor(ex_df$jump_jack)
+
+library(knitr)
+model <- lm(Time ~ arms_up * jump_jack, data = ex_df)
+kable(summary(model)$coefficients)
+```
+
+With all p-values greater than $\alpha=0.05$, we fail to reject the null hypothesis and conclude that arms up has no effect on the breath holding time, jumping jacks have no effect on breath holding time, and there is no interaction between the two in order to be statistically significant. Furthermore, the p-value for the F-statistic is 0.5476, which is the overall p-value for the entire model. So with our null hypothesis, $H_{0}$, being that each factor has no impact on the breath holding time and there is no interaction between the two or:
+- $H_{0}: \beta_{1} = \beta_{2} = \beta_{3} = 0$
+- $H_{A}:$ at least one is not equal to 0
+
+Here, with a p-value of 0.5476, we do not find statistically significant evidence that some combination of holding your arms up during intake and jumping jacks has an impact on the breath holding time. 
+
+# Discussion 
+In this lab, we analyzed the effects of holding your arms up during breaht intake, and performing 10 jumping jacks before holding your breath. These were performed on their own, together, and one or the other, depending on what group we were assigned to. In the end, we found that there is not statistically significant evidence to suggest that there is an effect on the mean breath holding time, and no interaction between the two methods. This is proven through our hypothesis test with a linear model, following the F-statistic p-values along with the individual p-values on each factor. None of these were found to be above $\alpha=0.05$ and therefore we failed to reject the null hypothesis on all fronts. Some drawbacks that we encountered were, as usual, the randomization of the groups. We ran the randomization code at the very top of this file, however it left us with nobody in the "both" group at first. Therefore, some of us had to run the code again and based on which group we got we would either be placed into one of the two individual factors or into the both group. This is a sub-optimal randomization process that may or may not result in skewed results and in this case, it doesn't seem to have done that but there is a possibility that a more precise randomization process could give us better data. There were no drawbacks of doing the timing on ourselves, as the timing was done by the TA. With that being said, it is almost impossible to get the exact time that one stopped holding their breath, so the timing will always be slightly off compared to the true value of breath holding time. Had we been doing this ourselves, it most likely would've been a similar effect, and maybe even slightly more as each of us would've caught our breath first before stopping the time. 
+
+# Part 2
+
+## Exercise 3.17
+```{r}
+a1 <- c(1000,1500,1200,1800,1600,1100,1000,1250)
+a2 <- c(1500,1800,2000,1200,2000,1700,1800,1900)
+a3 <- c(900,1000,1200,1500,1200,1550,1000,1100)
+
+a_df <- data.frame(
+  Contributions = c(a1,a2,a3),
+  approach = factor(rep(c("a1","a2","a3"), each = 8))
+)
+
+```
+
+# a)
+```{r}
+library(knitr)
+model1 <- aov(Contributions ~ approach, data=a_df)
+kable(summary(model1)[[1]])
+```
+At $\alpha=0.05$, we reject the null hypothesis with a p-value of 0.0012 and conclude that there is statistically significant evidence to say that the method of approach does have an effect on the amount of Contributions (in $). 
+
+# b)
+```{r}
+model2 <- lm(Contributions ~ approach, data=a_df)
+kable(summary(model2)$coefficients)
+```
+With a linear model test, we find that our p-value for the F-statistic is 0.0012 which matches what we obtained from the ANOVA and therefore confirms what we found in the ANOVA. To avoid raw output, we include the p-value for the F-statistic with R code in flow: `r anova(model2)[["Pr(>F)"]][1]`
+
+# Part 2 Exercise 6.14
+```{r}
+values <- c(
+  14.037,16.165,13.972,13.907,  #A = 55%, B = Short
+  13.880,13.860,14.032,13.914,  #A = 59%, B = Short
+  14.821,14.757,14.843,14.878,  #A = 55%, B = Long
+  14.888,14.921,14.415,14.932   #A = 59%, B = Long
+)
+
+rep_df <- data.frame(
+  A = factor(rep(c("55%", "59%", "55%", "59%"), each=4), levels = c("55%", "59%")),
+  B = factor(rep(c("Short", "Short", "Long", "Long"), each=4), levels = c("Short", "Long")),
+  Replicate = rep(1:4, times=4),
+  Response = values
+)
+
+```
+
+# a)
+```{r, message=FALSE, warning=FALSE, fig.show="hold", out.width="50%"}
+library(ggplot2)
+ggplot(data=rep_df, mapping=aes(x=A, y=Response, fill=B)) +
+geom_boxplot() + ggtitle("Response by A and B Factor Levels") +
+  ylab("Response") +
+  xlab("A (Arsenic Flow Rate)") +
+  scale_fill_discrete(name = "B (Deposition Time)")
+
+library(dplyr)
+tmp1 <- rep_df %>%
+group_by(A, B) %>%
+summarize(mean=mean(Response))
+# make line interaction plot
+ggplot(data=tmp1, aes(x=A, y=mean,
+group=B, color=B)) +
+geom_point() + geom_line() +
+ggtitle("Interaction Plot of Means") +
+ylab("Mean Response") +
+xlab("A (Arsenic Flow Rate)") + 
+scale_color_discrete(name = "B (Deposition Time)")
+```
+For the Boxplot: The mean response appears to be lower at 59% compared to 55% when it comes to short deposition time, but not much change for Long time. At 55% flow rate of arsenic, the longer deposition time yields higher responses.
+
+For the Interaction Plot: There is a steep drop in response for Short time, represented by the red line, when moving from 55% to 59%. This could mean that the flow rate depends on the deposition time, which could lead to a strong interaction. 
+
+# b)
+```{r}
+library(knitr)
+model3 <- lm(Response ~ A * B, data = rep_df)
+summary_model <- summary(model3)
+f_statistic <- summary_model$fstatistic[1]
+df1 <- summary_model$fstatistic[2]
+df2 <- summary_model$fstatistic[3]
+p_value <- pf(f_statistic, df1, df2, lower.tail=FALSE)
+kable(anova(model3))
+```
+The overall p-value for this linear model is `r p_value` which indicates that we fail to reject the null hypothesis and conclude that there is not statistically significant evidence to say that the arsenic flow rate, deposition time, and the interaction between the two have any effect on the mean response (measured in $\mu$m).
+
+This two-factor anova and its results indicate that both of the main effects, A with a p-value of 0.283 & B with a p-value of 0.060, along with their interaction, A:B with a p-value of 0.338, are all not statistically significant. Therefore, there is not sufficient evidence to conclude that the response is affected not only by the flow rate of arsenic and deposition time individually, but also by the interaction between the two. (When $\alpha=0.05$)
+
+# c) 
+```{r}
+kable(summary(model3)$coefficients, digits=3)
+```
+## Regression equation:
+- $\hat{\text{Response}}$ = 14.520 + -0.599$x_{1}$ + 0.304$x_{2}$ + 0.563$x_{1}x_{2}$
+
+# d)
+In order to find the estimated difference in epitaxial layer thickness attributed to Factor A, when Factor B is at the "high" level, we must add the main effect of A and the interaction term A:B for the "high" levels. In other words, it should look something like: (Intercept + Bhigh + Ahigh + Ahigh:Bhigh) - (Intercept + Bhigh) = Ahigh + Ahigh:Bhigh
+
+So the estimated difference is -0.599 + 0.563 = `r -0.599 + 0.563`
+
+
+
+
+
+
+
