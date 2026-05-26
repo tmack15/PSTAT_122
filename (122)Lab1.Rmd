@@ -1,0 +1,155 @@
+---
+title: "Lab 1"
+author: "Taylor MacKenzie"
+date: "2025-04-02"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Slide 6 Your Turn
+
+```{r}
+x <- c(10,12,5,14,35)
+print(x)
+mean(x)
+var(x)
+```
+
+The mean of `x` is `r mean(x)`. \# Single tick on x but no r, just changes font, doesn't do anything different
+
+## Slide 10 Your Turn
+
+```{r}
+set.seed(422025)
+reps <- 10
+output <- NA # initialize an object to store results
+
+for(i in 1:reps){
+  new_sample <- sample(x, size=5, replace=TRUE)
+  output[i] <- mean(new_sample)
+}
+
+print(output)
+```
+
+## Slide 17 Your Turn
+## Step 1: i = 10
+## sample(i, size =1)
+## This will sample from the set of values {1,2,...,10}
+```{r}
+samp_mean <- function(x){
+  new_samp <- sample(x, size=5, replace=TRUE)
+  return(mean(new_samp))
+}
+
+samp_mean(x)
+```
+```{r}
+samp_3_sd <- function(x){
+  new_samp <- sample(x, size=3)
+  return(sd(new_samp))
+
+}
+samp_3_sd(x)
+```
+## 2) Read in Data From an External File
+```{r}
+library(readr)
+dog_data_cleaned <- read_csv("dog_data_cleaned.csv")
+```
+## a) Some Minor Data Wrangling
+```{r}
+library(tidyverse)
+dog_pre <- dog_data_cleaned %>%
+  filter(Stage == "pre")
+
+```
+## b) Descriptive Statistics
+```{r}
+stats_tidy <- dog_pre %>%
+  summarize(n = n(), x_bar=mean(Lonely), sx=sd(Lonely))
+
+library(knitr)
+kable(stats_tidy)
+```
+The number of observations for this variable are `r stats_tidy$n` with a mean of `r stats_tidy$x_bar` and a standard deviation of `r stats_tidy$sx`.
+## c) Basic Data Visualization
+```{r}
+hist(dog_pre$Lonely,
+  main = "Distribution of Loneliness",
+  xlab = "Loneliness Level",
+  ylab = "Frequency",
+  col = "blue",
+  border = "black")
+
+library(ggplot2)
+ggplot(dog_pre, aes(x=Lonely)) +
+  geom_histogram(binwidth = 1, fill = "blue", color = "black") + 
+  labs(title = "Distribution of Loneliness",
+x = "Loneliness Level", y = "Frequency") 
+```
+## 3) Repeat without the TA on another dataset
+```{r}
+library(readr)
+dog_data_post <- read_csv("dog_data_post.csv")
+```
+## a)
+```{r}
+library(tidyverse)
+dog_control <- dog_data_post %>%
+  filter(GroupAssignment == "Control")
+```
+## b)
+```{r}
+stats_tidy2 <- dog_control %>%
+  summarize(n = n(), x_bar=mean(Lonely), sx=sd(Lonely))
+
+library(knitr)
+kable(stats_tidy2)
+```
+The number of observations for this variable are `r stats_tidy2$n` with a mean of `r stats_tidy2$x_bar` and a standard deviation of `r stats_tidy2$sx`.
+## c)
+```{r}
+hist(dog_control$Lonely,
+  main = "Distribution of Loneliness Within Control",
+  xlab = "Loneliness Level",
+  ylab = "Frequency",
+  col = "blue",
+  border = "black")
+
+library(ggplot2)
+ggplot(dog_control, aes(x=Lonely)) +
+  geom_histogram(binwidth = 1, fill = "blue", color = "black") + 
+  labs(title = "Distribution of Loneliness Within Control",
+x = "Loneliness Level", y = "Frequency") 
+```
+## 4) Basic LATEX Coding
+## Example
+$$
+f(x) = \sum_{i=1}^n x_i
+$$
+## a)
+A simple linear regression model is $$y = \beta_{0} + \beta_{1}x$$
+## b)
+The formula for the sample standard deviation is:
+$$s = \sqrt{\frac{\sum_{i=1}^{n}(x_{i} - \bar{x})^{2}}{n-1}}$$
+## c)
+$$
+\begin{aligned}
+H_{0} &: \mu = \mu_{0} \\
+H_{A} &: \mu \neq \mu_{0}
+\end{aligned}
+$$
+
+
+
+
+
+
+
+
+
+

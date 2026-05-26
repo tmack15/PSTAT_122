@@ -1,0 +1,97 @@
+---
+title: "Lab2_122"
+author: "Taylor MacKenzie"
+date: "2025-04-10"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Methods
+### The aim of this lab is to determine whether or not playing the game of tetris has any effect on one's memory and recall capability. The memory game for this lab gives us 12 words in which we have 30 seconds to memorize each word, after which we either play the game of tetris, or do anything else BUT play tetris for five full minutes. The people playing tetris were in the 'tetris' group, whereas the people doing anything else BUT playing tetris were in the 'control' group. The way in which we were randomized to each treatment group was a simulation of a random sample, however it was not optimal as it wasn't truly random and a better way to have randomly grouped the section would have been to evenly split the class into groups of two. The reason we did not do this was due to the fact that there is no way of knowing how many people will attend the section, therefore we cannot adequately split the class to adhere to those requirements, so we opt for this technique instead. There weren't very many technical issues that occured in this lab, however there was an instance in which we finished with the 30 seconds of memorization, however we were unsure whether or not to move on as the next part had to be timed too, so we asked the TA how long we must do the other activity, at that time the TA asked if everyone was done and we began our 5 minutes. This may have caused a little extra time to go by, which could have resulted in less words memorized. I encountered one problem before the experiment when trying to familiarize myself with the two activities where the tetris game refused to open up, but luckily I was assigned to the control group.
+
+# Results 
+```{r}
+knitr::include_graphics("/Users/taylormackenzie/Desktop/PSTAT 122/lab2photo.pdf")
+```
+```{r}
+control <- c(3,9,6,1,12,8,12,7,7,4,8,7,8)
+tetris <- c(10,6,6,9,8,4,9,9,9,2)
+tetris_n <- length(tetris)
+control_n <- length(control)
+
+tetris_mean <- mean(tetris)
+control_mean <- mean(control)
+
+tetris_sd <- sd(tetris)
+control_sd <- sd(control)
+
+summary_stats <- matrix(c(tetris_n, tetris_mean, tetris_sd,
+control_n, control_mean, control_sd),
+nrow=2, byrow=TRUE)
+
+colnames(summary_stats) <- c("n", "mean", "sd")
+rownames(summary_stats) <- c("Tetris", "Control")
+library(knitr)
+kable(summary_stats, caption="Summary Statistics")
+```
+## The null hypothesis for this test is that there is no difference in means of memory recollection score. In other words, Tetris has no effect on memory recollection. The alternative hypothesis for this test is that there is a difference in means of memory recollection score, in which case Tetris does have an effect on memory recollection. 
+$$
+\begin{aligned}
+H_{0} &: \mu = \mu_{0} \\
+H_{A} &: \mu \neq \mu_{0}
+\end{aligned}
+$$
+Where \( H_0 \) is the null hypothesis and \( H_A \) is the alternative hypothesis.
+```{r}
+t.test(tetris, control)
+```
+```{r}
+model1 <- t.test(tetris, control)
+names(model1)
+```
+```{r}
+tetris_output <- matrix(c(model1$statistic, model1$parameter, model1$p.value), nrow=1)
+tetris_output <- matrix(as.character(signif(tetris_output, 4)), nrow=1)
+colnames(tetris_output) <- c("t", "df", "p-value")
+kable(tetris_output, caption="t-Test for Memory Recollection")
+```
+At $\alpha=0.05$, we fail to reject $H_{0}$ and conclude that there is not statistically significant evidence to suggest that the mean memory recollection after playing tetris and doing anything else is different with 95% confidence.
+
+The 95% confidence interval for the mean difference in memory recollection is (`r round(model1$conf.int[1], 2)` , `r round(model1$conf.int[2], 2)`). This is consistent with the hypothesis test conducted as the test statistic falls within this range.
+
+# Discussion 
+- In this analysis, we investigated whether Tetris had a statistically significant effect on memory recollection, in this case a word memory game. We calculated a t-test and the results showed that the test statistic fell within the confidence interval, suggesting that there is not enough evidence to reject the null hypothesis. 
+- The analysis assumes that the data is approximately normally distributed, and the samples are independent. These assumptions seem reasonable, given the results and the nature of the experiment but there is no way of knowing for sure until a formal test is done. 
+- One potential drawback of this study is the sample size. With such a small sample size, it may not capture the full 'variability' of the population, which lowers the power of the test and increases the chance of a Type II Error where we fail to reject the null when the null is false. Furthermore, if our study sample is not representative of the broader target population, then our findings are limited. Also, the memory game used might not be as effective or on the same level as real-world memory tasks, so it may have trouble translating to other settings. 
+
+# Part 2: The Tetris and Trauma Paper
+## 1.) Participants were recruited from the emergency department of John Radcliffe Hospital in Oxford, UK. Eligible participants were adults 18+ who had recently experienced or witnessed a motor vehicle accident and met the criteria for a traumatic event. They also had to be fluent in English, alert and oriented, and physically able to play a computer game, in this case Tetris, on a Nintendo DS. Each participant went through a screening by a clinical psychologist. 
+## 2.) Participants were randomized to each treatment group using a web-based randomization system managed by an independent clinical trials unit. They used a method called minimization, helping to balance groups based on factors like gender, age, and perceived threat to life. In our lab, randomization was simulated but not truly random.
+```{r}
+library(readr)
+tetris1 <- read_csv("tetris.csv")
+```
+```{r}
+library(dplyr)
+tetris_data <- tetris1 %>%
+  rename(im_total = Flashbacks_diary_total_number_of_intrusive_memories)
+names(tetris_data)
+```
+```{r}
+t.test(im_total ~ Condition, data=tetris_data)
+tetris_result <- t.test(im_total ~ Condition, data=tetris_data)
+```
+## Since the p-value falls below 0.05, we can reject the null hypothesis and conclude that there is statistically significant evidence that Tetris has an effect on reducing intrusive memories. 
+## Comparing the data we just gathered and the data in Table 2, the means of both groups are very similar with group 1 (intervention) having a mean of 8.73 in the table and 8.676 in the data we gathered as well as group 2 (control) having a mean of 23.26 in the table and 23.51 in the data we gathered from the t test ran above. 
+
+At $\alpha=0.05$, we reject $H_{0}$ and conclude that there is statistically significant evidence to suggest that Tetris has an effect on reducing intrusive memories, using our data in the t-test ran above. 
+
+The 95% confidence interval for the mean difference in memory recollection is (`r round(tetris_result$conf.int[1], 2)` , `r round(tetris_result$conf.int[2], 2)`). 
+
+
+
+
+

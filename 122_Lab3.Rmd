@@ -1,0 +1,324 @@
+---
+title: "122_Lab3"
+author: "Taylor MacKenzie"
+date: "2025-04-17"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Part 1: Two Sample Permutation Test
+## a) Permutation Test Function
+```{r}
+perm_test <- function(data, reps){
+  #Create a vector to store the t values
+  perm_t <- NA
+  
+  #Make columns y and x
+  names(data) <- c("y", "x")
+  
+  #This ensures that x is a factor with two levels, making it possible to run the t.test
+  data$x <- as.factor(data$x)
+  #Find t0 for original data
+  t0 <- t.test(y ~ x, data=data)$statistic
+  
+  #do it lots of times in a loop
+  for(i in 1:reps){
+    #store the original dataset into data_perm
+    data_perm <- data
+    #shuffle the outcome variable values in data_perm
+    data_perm$y <- sample(data_perm$y)
+    #Calculate the t0 value from the permuted dataset
+    perm_t[i] <- t.test(y ~ x, data=data_perm)$statistic
+  }
+  
+  #output the answer from the function
+  return((sum(abs(perm_t) >= abs(t0)))/reps)
+}
+```
+## b) Testing your function
+(i) Wet Chemical Etch Rates
+```{r}
+solution1 <- c(9.9,9.4,10.0,10.3,10.6,10.3,9.3,9.8)
+solution2 <- c(10.2,10.0,10.7,10.5,10.6,10.2,10.4,10.3)
+```
+
+```{r, fig.show="hold", out.width="50%"}
+library(ggplot2)
+theme_update(text = element_text(size = 20))
+ggplot() +
+geom_boxplot(aes(x="solution1", y=solution1)) +
+geom_boxplot(aes(x="solution2", y=solution2)) +
+scale_x_discrete(limits=c("solution1", "solution2")) +
+ggtitle("Etch Rates with Diff Solution") +
+ylab("Etch Rate") +
+xlab("Solution Type")
+
+ggplot() +
+geom_point(aes(x="solution1", y=solution1)) +
+geom_point(aes(x="solution2", y=solution2)) +
+scale_x_discrete(limits=c("solution1", "solution2")) +
+ggtitle("Etch Rates with Diff Solution") +
+ylab("Etch Rate") +
+xlab("Solution Type")
+```
+Solution 2 has a more condensed range, with the mean etch rates in solution 2 being above 10 mils/min and closely grouped from about 10.2 mils/min and above. Solution 1 has a wider range spanning from as low as a mean of about 9 mils/min to over 10.4 mils/min. Essentially, solution 1 has a wider variety of mean results as oppposed to solution 2. Also, solution 2 carries a higher etch rate in general compared to solution 1.
+
+## Running Permutation Test
+```{r}
+etch_rate <- c(solution1, solution2)
+solution <- c(rep("Solution 1", length(solution1)), rep("Solution 2", length(solution2)))
+
+data <- data.frame(etch_rate, solution)
+perm_test(data, reps = 1000)
+```
+So, only about 3.8% of the randomized groupings had a t-statistic as extreme as the one observed. In other words, there is a significant difference between the solutions.
+
+## Re-running the t.test function
+```{r}
+t.test(solution1, solution2)
+```
+Some similarities between these two results are: both deal with the same hypothesis (whether there's a difference or not), while also both using the t-statistic, ultimately leading to two small p-values, allowing us to reject the null hypothesis. Differences in assumptions occur as the permutation test is minimal with no need for normality or equal variances while the t.test assumes normality and adjusts for unequal variance. The permutation test's p-value is based on random resampling, specifically based on 1000 randomized simulations with the more simulations ran, the more precise the p-value becomes. The t.test p-value comes directly from the t-distribution.
+
+(ii) Non-Normal Data With Equal Means
+```{r, fig.show="hold", out.width="50%"}
+library(readr)
+means_equal <- read.csv("means_equal.csv")
+ggplot(means_equal, aes(x = x, y = y)) +
+  geom_boxplot() +
+  labs(title = "Boxplot of Y by Group",
+       x = "Group (x)",
+       y = "Outcome (y)") 
+ggplot(means_equal, aes(x = x, y = y)) +
+  geom_point() +
+  labs(title = "Scatterplot of Y by Group",
+       x = "Group (x)",
+       y = "Outcome (y)") 
+  
+
+```
+Group 2 has a more condensed grouping between 0 and about 1.5 while group 1 has a wider grouping, even spanning the whole scatterplot.
+
+```{r}
+perm_test(means_equal, reps=1000)
+t.test(means_equal$y ~ means_equal$x)
+```
+When a permutation test is ran on the dataset means_equal, we get a p-value of 0.065 while the t-test outputs a p-value of 0.049. The t-test assumes normality and uses the t-distribution, if the data goes against these assumptions, the p-value may be too optimistic or in other words, false. The permutation test, however, reshuffles the data, providing a random sampling that is more 'robust'. The theoretical means of each group are equal, therefore the null hypothesis is actually true, which means the t-test result is a Type I Error or a false positive. Therefore, the permutation test should be the result to be used. 
+
+(iii) Non-normal Data with Different Means
+```{r, fig.show="hold", out.width="50%"}
+means_diff <- read.csv("means_diff.csv")
+ggplot(means_diff, aes(x = x, y = y)) +
+  geom_boxplot() +
+  labs(title = "Boxplot of Y by Group",
+       x = "Group (x)",
+       y = "Outcome (y)") 
+ggplot(means_diff, aes(x = x, y = y)) +
+  geom_point() +
+  labs(title = "Scatterplot of Y by Group",
+       x = "Group (x)",
+       y = "Outcome (y)") 
+```
+Similar to means_equal, group 2 has a more condensed grouping while group 1 does not. In other words, there is wider variability within group 1 as opposed to group 2.
+
+```{r}
+perm_test(means_diff, reps=1000)
+t.test(means_diff$y ~ means_diff$x)
+```
+The permutation test ran on means_diff outputs a p-value of 0.029 while the t-test outputs a p-value of 0.073. This is a much more drastic difference compared to the other two tests ran previously. However, we know that there is a true difference in means meaning that the null hypothesis is not true, so we should reject the null. The permutation does provide us with the correct p-value to do so, while the t-test does not, giving us a 0.073 which is a false negative (the null hypothesis is not true, but we fail to reject).
+
+# Part 2: ANOVA on Therapy Dogs
+
+1) The study aimed to see whether physical touch with therapy dogs has a stronger effect on improving student wellbeing than just being near the dogs. In other words, its aim was to investigate if touch matters in dog therapy and not just the presence of the dog. This is what the article meant by the statement "The aim of this study was to assess the impact of client-canine contact on wellbeing outcomes".
+
+2) Subjects were enrolled into this study if they were a student at the university they decided to conduct the experiment on. Students were randomly assigned to one of three groups with each student also being an undergraduate in psychology. The concerns that arise from this enrollment process lie in the fact that the sample is full of mostly young female psychology students from one university. This doesn't take into account older adults, non-students, people in other majors, or others of different cultural or emotional backgrounds.
+
+3) The three treatement groups were direct contact (physically petting the dog), indirect contact (no touching allowed), and handler only (no dog). Participants were randomly assigned using a survey they took for placement, ensuring a fairness in the assignment process. If statistically significant differences are found between the treatment groups, it would be appropriate to conclude that these differences are caused by the treatment itself as the study is a randomized trial, leading to a more confident backing that differences between groups are due to the treatment. However, there could still be biases that could skew results. 
+
+## 4) Loading the csv file and analysis
+```{r, fig.show="hold", out.width="50%"}
+library(dplyr)
+dog_data_post <- read.csv("dog_data_post.csv")
+ggplot(dog_data_post, aes(x = GroupAssignment, y = Diff)) +
+  geom_boxplot(fill = "blue") +
+  labs(title = "Change in Stress by Group", x = "Treatment Group", y = "After/Before Stress (Diff)") 
+ggplot(dog_data_post, aes(x = GroupAssignment, y = Diff)) +
+  geom_point() +
+  labs(title = "Scatterplot of Stress Change by Group",
+       x = "Treatment Group",
+       y = "After/Before Stress (Diff)") 
+```
+
+a) The scatterplot is not an ideal graph in this case as it is hard to make an accurate description of trends that may be occurring and some points may overlap aiding in that fact. Boxplots are better as there is more of an ability to make an accurate trend description, as we are dealing with a group-level summary. 
+
+b) The Null hypothesis, $H_{0}$, is that the mean diff in stress is the same across all treatment groups, in other words, there is no difference. 
+$H_{0}:\mu_{1} = \mu_{2} = \mu_{3}$
+The Alternative Hypothesis, $H_{A}$, is that there is at least one different mean.
+$H_{A}:\mu_{i}\neq\mu_{j}$
+```{r}
+model1 <- aov(Diff ~ GroupAssignment, data = dog_data_post)
+summary(model1)
+```
+With a p-value falling below 0.05, we reject the null hypothesis, meaning there is evidence that the treatment type affects stress reduction. More specifically, dog therapy does seem to reduce stress with touch groups being more effective. 
+
+# Part 3: ANOVA Under the Hood
+1) Therapy Dogs Again
+Finding MSE:
+```{r}
+group1 <- dog_data_post$Diff[dog_data_post$GroupAssignment == "Direct"]
+group2 <- dog_data_post$Diff[dog_data_post$GroupAssignment == "Indirect"]
+group3 <- dog_data_post$Diff[dog_data_post$GroupAssignment == "Control"]
+#Variance of each group
+var1 <- var(group1, na.rm=TRUE)
+var2 <- var(group2, na.rm=TRUE)
+var3 <- var(group3, na.rm=TRUE)
+#Size of each group
+n1 <- length(group1)
+n2 <- length(group2)
+n3 <- length(group3)
+#(MSE)
+MSE <- ((n1 - 1)*var1 + (n2 - 1)*var2 + (n3 - 1)*var3) / (n1 + n2 + n3 - 3)
+print(MSE)
+```
+Finding SSTreatments (Sum of Squares for Treatment)
+```{r}
+mean1 <- mean(group1, na.rm=TRUE)
+mean2 <- mean(group2, na.rm=TRUE)
+mean3 <- mean(group3, na.rm=TRUE)
+
+#Mean of All Data
+grand_mean <- mean(c(group1, group2, group3))
+
+#SST 
+SST <- n1*(mean1 - grand_mean)^2 + n2*(mean2 - grand_mean)^2 + n3*(mean3 - grand_mean)^2
+print(SST)
+```
+MSTreatments (Mean Square for Treatments):
+```{r}
+df_treatment <- 3 - 1
+
+MST <- SST / df_treatment
+print(MST)
+```
+F-Statistic:
+```{r}
+F_stat <- MST / MSE
+print(F_stat)
+```
+p-value:
+```{r}
+df_error <- (n1 + n2 + n3) - 3
+
+#p-value
+p_value <- pf(F_stat, df1 = df_treatment, df2 = df_error, lower.tail = FALSE)
+print(p_value)
+```
+```{r}
+library(knitr)
+anova_output <- matrix(c(
+  MST, MSE, F_stat, df_treatment, df_error, p_value), 
+  nrow = 1)
+
+#p-value NOT rounded
+anova_output <- matrix(as.character(signif(anova_output, 5)), nrow = 1)
+
+colnames(anova_output) <- c("MST", "MSE", "F-statistic", "df1", "df2", "p-value")
+
+kable(anova_output)
+```
+
+2) Peak Discharge
+- Inputting data into R
+```{r, fig.show="hold", out.width="50%"}
+method <- rep(1:4, each = 6)
+values <- c(
+  0.34, 0.12, 1.23, 0.70, 1.75, 0.12,
+  0.91, 2.94, 2.14, 2.36, 2.86, 4.55,
+  6.31, 8.37, 9.75, 6.09, 9.82, 7.24,
+  17.15, 11.82, 10.95, 17.20, 14.35, 16.82
+)
+
+df <- data.frame(Method = factor(method), Value = values)
+
+ggplot(data=df, aes(x = Method, y = Value)) +
+  geom_boxplot(fill = "maroon") +
+  labs(title = "Boxplot of Peak Discharge by Method", 
+       x = "Estimation Method", 
+       y = "Peak Discharge") 
+ggplot(data=df, aes(x = Method, y = Value)) +
+  geom_point() +
+  labs(title = "Scatterplot of Peak Discharge by Method",
+       x = "Estimation Method",
+       y = "Peak Discharge") 
+```
+b) Run ANOVA using aov function
+```{r}
+anova_result <- aov(Value ~ Method, data=df)
+summary(anova_result)
+```
+c) Manually performing ANOVA calculations
+```{r}
+group4 <- df$Value[df$Method == 1]
+group5 <- df$Value[df$Method == 2]
+group6 <- df$Value[df$Method == 3]
+group7 <- df$Value[df$Method == 4]
+#Variance of each group
+var4 <- var(group4, na.rm=TRUE)
+var5 <- var(group5, na.rm=TRUE)
+var6 <- var(group6, na.rm=TRUE)
+var7 <- var(group7, na.rm=TRUE)
+#Size of each group
+n4 <- length(group4)
+n5 <- length(group5)
+n6 <- length(group6)
+n7 <- length(group7)
+
+#(MSE)
+MSE2 <- ((n4 - 1)*var4 + (n5 - 1)*var5 + (n6 - 1)*var6 + (n7 - 1)*var7) / (n4 + n5 + n6 + n7 - 4)
+print(MSE2)
+```
+```{r}
+mean4 <- mean(group4, na.rm=TRUE)
+mean5 <- mean(group5, na.rm=TRUE)
+mean6 <- mean(group6, na.rm=TRUE)
+mean7 <- mean(group7, na.rm=TRUE)
+#Mean of All Data
+g_mean <- mean(c(group4, group5, group6, group7))
+# SST
+SST2 <- n4*(mean4 - g_mean)^2 + n5*(mean5 - g_mean)^2 + n6*(mean6 - g_mean)^2 + n7*(mean7 - g_mean)^2
+print(SST2)
+```
+```{r}
+dftreat <- 4 - 1
+
+MST2 <- SST2 / dftreat
+print(MST2)
+```
+```{r}
+FST <- MST2 / MSE2
+print(FST)
+```
+```{r}
+dfError <- (n4 + n5 + n6 + n7) - 4
+
+#p-value
+pval <- pf(FST, df1 = dftreat, df2 = dfError, lower.tail = FALSE)
+print(pval)
+```
+```{r}
+anova_PD <- matrix(c(
+  MST2, MSE2, FST, dftreat, dfError, pval), 
+  nrow = 1)
+
+#p-value NOT rounded
+anova_PD <- matrix(as.character(signif(anova_PD, 5)), nrow = 1)
+
+colnames(anova_PD) <- c("MST", "MSE", "F-statistic", "df1", "df2", "p-value")
+
+kable(anova_PD)
+```
+
+
+
